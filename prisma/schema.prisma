@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  participants Participant[]
+  messages     Message[]
+  stories    Story[]
+  storyViews StoryView[]
+}
+
+model Conversation {
+  id        Int      @id @default(autoincrement())
+  isGroup   Boolean  @default(false)
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  participants Participant[]
+  messages     Message[]
+}
+
+model Participant {
+  id                Int      @id @default(autoincrement())
+  userId            Int
+  conversationId    Int
+  lastReadMessageId Int?
+  lastReadAt        DateTime?
+  joinedAt          DateTime @default(now())
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, conversationId])
+  @@index([conversationId])
+}
+
+model Message {
+  id             Int      @id @default(autoincrement())
+  conversationId Int
+  senderId       Int
+  content        String
+  createdAt      DateTime @default(now())
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Story {
+  id         Int         @id @default(autoincrement())
+  userId     Int
+  type       String      @default("TEXT")
+  content    String?
+  mediaUrl   String?
+  mediaPath  String?
+  durationMs Int?
+  createdAt  DateTime    @default(now())
+  expiresAt  DateTime
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  views      StoryView[]
+
+  @@index([userId, expiresAt])
+}
+
+model StoryView {
+  id       Int      @id @default(autoincrement())
+  storyId  Int
+  userId   Int
+  viewedAt DateTime @default(now())
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, userId])
+  @@index([storyId])
+}
